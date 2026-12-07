@@ -1,5 +1,8 @@
 # CONSTANTS
-from utils.CONFIG import EVENTS_DIR, EVENT_FILES_LIST
+from utils.CONFIG import EVENT_LIST_PATH
+from utils.atp_fields import fit_real
+
+import numpy as np
 
 # Regular expressions
 import re
@@ -16,11 +19,23 @@ def fault_list_creator(checked_faults: list, bus_impedance: list):
         List of combination of buses at fault and impedance values
     """
 
-    f = open(f"{EVENTS_DIR}\{EVENT_FILES_LIST}", mode="w+")
-    for fault_idx in checked_faults:
-        for bus, z in bus_impedance:
-            f.write(f"Fault{fault_idx:02}_B{bus}_RF{z}.atp\n")
-            f.close
+    with open(EVENT_LIST_PATH, mode="w+") as f:
+        for fault_idx in checked_faults:
+            for bus, z in bus_impedance:
+                f.write(f"Fault{fault_idx:02}_B{bus}_RF{z}.atp\n")
+
+
+def fault_resistances(Ri, Rf, R_step) -> np.ndarray:
+    """Fault resistances from Ri to Rf (both included), in steps of R_step."""
+    values = np.around(np.arange(Ri, Rf + R_step, R_step), 5)
+    # np.arange can add one value above Rf because of rounding errors,
+    # for example arange(0.1, 0.3 + 0.1, 0.1) gives 0.1, 0.2, 0.3, 0.4.
+    return values[values <= Rf + abs(R_step) * 1e-6]
+
+
+def checked_fault_types(faults_checkbox: dict) -> list:
+    """Numbers (1 to 11) of the selected fault types."""
+    return [idx + 1 for idx, state in enumerate(faults_checkbox.values()) if state]
 
 
 def atp_fault_file(lines_copy, params, element_idx, atp_file_name):
@@ -46,16 +61,16 @@ def atp_fault_file(lines_copy, params, element_idx, atp_file_name):
     """
     # Get parameters from file
     nombre = atp_file_name.rstrip("\n")
-    pattern_bus_name = "B(\d{3})"
-    pattern_Rfalla = "RF(.*?)(_|\.atp)"
+    pattern_bus_name = r"B(\d{3})"
+    pattern_Rfalla = r"RF(.*?)(_|\.atp)"
     pattern_TipoFalla = "Fault(.*?)_"
     Rfalla = re.search(pattern_Rfalla, nombre).group(1)
     Tipo_Falla = re.search(pattern_TipoFalla, nombre).group(1)
     bus = re.search(pattern_bus_name, nombre).group(1)
 
     # Get parameters from params dict
-    ti = str(params["ti"])
-    tf = str(params["tf"])
+    ti = fit_real(params["ti"], 10, "ti")
+    tf = fit_real(params["tf"], 10, "tf")
     microgrid_state = params["microgrid_state"]
 
     # Fault Event Parameters
@@ -77,7 +92,7 @@ def atp_fault_file(lines_copy, params, element_idx, atp_file_name):
     data_dict["Rfalla"] = Rfalla
     Bus = data_dict["Nodo"]
     RF = data_dict["Rfalla"]
-    RF = RF.center(6)
+    RF = fit_real(RF, 6, "Fault resistance")
     BusA = "N" + Bus + "A"
     BusA = BusA.center(6)
     BusB = "N" + Bus + "B"

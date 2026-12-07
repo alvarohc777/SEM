@@ -1,5 +1,5 @@
 import utils.CONFIG
-from utils.CONFIG import EVENTS_DIR, EVENT_FILES_LIST, SCENARIOS_DIR
+from utils.CONFIG import EVENT_LIST_PATH
 from utils.components import single_phase_switch, three_phase_switch
 
 # Matrices and stats
@@ -42,7 +42,7 @@ def load_list_creator(load_percentages: list):
     load_percentages : list
         List of all load percentage values
     """
-    list_path = Path(f"{EVENTS_DIR}\{EVENT_FILES_LIST}")
+    list_path = Path(EVENT_LIST_PATH)
 
     loads = []
     for load in load_percentages:
@@ -204,7 +204,7 @@ def update_loads(Z_array: np.ndarray, lines_copy: list) -> list:
         idx = Z[0]
         z = Z[1]
 
-        idx = int(idx)
+        idx = int(idx.real)  # the array is complex; the index is its real part
         R = f"{z.real:.6f}"[:12].center(12)
         X = f"{z.imag:.6f}"[:12].center(12)
         line = lines_copy[idx]
@@ -215,7 +215,7 @@ def update_loads(Z_array: np.ndarray, lines_copy: list) -> list:
 
 
 def initial_load_state(YA, YB, YC, lines_copy, atp_file_name):
-    pattern_load = "L(\d{3}\.\d{2})"
+    pattern_load = r"L(\d{3}\.\d{2})"
     cargabilidad_inicial = float(re.search(pattern_load, atp_file_name).group(1))
 
     Ya = np.copy(YA[:, 1])
@@ -277,7 +277,7 @@ def initial_load_state(YA, YB, YC, lines_copy, atp_file_name):
 
 def target_load_state(YA, YB, YC, lines_copy, atp_file_name):
     target_lines = lines_copy.copy()
-    pattern_load_change = "L(\d{3}\.\d{2})_(\d{3}\.\d{2})"
+    pattern_load_change = r"L(\d{3}\.\d{2})_(\d{3}\.\d{2})"
     cargabilidad_inicial = float(re.search(pattern_load_change, atp_file_name).group(1))
     cargabilidad_final = float(re.search(pattern_load_change, atp_file_name).group(2))
 
@@ -339,7 +339,7 @@ def load_change_list_creator(load_percentages: list):
         List of all load percentage values
     """
 
-    with open(f"{EVENTS_DIR}\{EVENT_FILES_LIST}", mode="w+") as f:
+    with open(EVENT_LIST_PATH, mode="w+") as f:
         for low, high in load_percentages:
             # f.write(f"Load_{percentage:06.2f}.atp\n")
             f.write(f"L{low:06.2f}_{high:06.2f}.atp\n")
@@ -399,7 +399,10 @@ def load_change(lines_copy: list, target_lines: list, params: dict) -> list:
         if "/SWITCH" in line:
             switch_idx = idx
     # Aleatorizar el tiempo de cambio de cada carga
-    ti = 0
+    # The switches of the original loads are closed in the steady state:
+    # ATP closes a switch in the steady-state solution only when Tclose < 0.
+    # With Tclose = 0, the simulation started without the original loads.
+    ti = "-1."
     tf = params["simulation_time"]
     three_phase_ti = np.random.uniform(0, tf, (len(three_phase_loads_i), 3))
     three_phase_ti = np.around(three_phase_ti, 5)
@@ -441,7 +444,10 @@ def load_change(lines_copy: list, target_lines: list, params: dict) -> list:
             loads[idx] = f"{load[:2]}{load_node_phase}{load_node_phase_2}{load[14:]}"
             switch_node.append(switch[idx])
         switches.append(switch_node)
-    new_idx = load_idx
+    # Single-phase loads get the node numbers after the three-phase loads.
+    # Before, new_idx = load_idx gave the last three-phase load and the
+    # first single-phase load the same node (for example L113).
+    new_idx = len(three_phase_loads_i)
     for load_idx, loads in enumerate(single_phase_loads_i):
         switch = single_phase_switch.copy()
         switch_node = []
@@ -537,7 +543,7 @@ def load_change(lines_copy: list, target_lines: list, params: dict) -> list:
             loads[idx] = f"{load[:2]}{load_node_phase}{load_node_phase_2}{load[14:]}"
             switch_node.append(switch[idx])
         switches.append(switch_node)
-    new_idx = load_idx
+    new_idx = len(three_phase_loads)
 
     for load_idx, loads in enumerate(single_phase_loads):
         switch = single_phase_switch.copy()

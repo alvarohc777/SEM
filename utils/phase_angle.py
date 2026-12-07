@@ -1,4 +1,3 @@
-from utils.CONFIG import EVENTS_DIR, EVENT_FILES_LIST
 import random
 
 
