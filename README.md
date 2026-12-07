@@ -54,6 +54,17 @@ python main.py
 Optional: `ATP_WINE` names another Wine command (for example `wine64`).
 SEM uses the default Wine prefix (`WINEPREFIX`).
 
+### CSV files
+
+Each case gives one CSV file in `3. Archivos CSV` (separator `;`). The first 3 rows are the header:
+the variable type (`V-node`, `I-bran`, ...), the first node and the second node.
+The other rows are the time and the values of each step.
+
+```python
+import pandas as pd
+data = pd.read_csv("3. Archivos CSV/<case>.csv", sep=";", header=[0, 1, 2])
+```
+
 ### Errors and limits
 
 SEM checks the inputs and the model before it deletes the results of the last run.

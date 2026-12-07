@@ -1,5 +1,6 @@
 # CONSTANTS
 from utils.CONFIG import (
+    ATP_ENCODING,
     ATP_TIMEOUT,
     EVENT_LIST_PATH,
     EXT,
@@ -33,6 +34,10 @@ import mmap
 
 # ATP writes "KILL = <code>." in the .lis file when it stops on an error.
 KILL_PATTERN = re.compile(r"^\s*KILL\s*=\s*(\d+)", re.MULTILINE)
+
+
+# Variable types in the PL4 header. Other types stay as numbers.
+PL4_TYPES = {4: "V-node", 7: "E-bran", 8: "V-bran", 9: "I-bran"}
 
 
 class CaseFailed(RuntimeError):
@@ -208,26 +213,17 @@ def readPL4(pl4file: str):
 
         miscData["tmax"] = (miscData["steps"] - 1) * miscData["deltat"]
 
-        # generate pandas dataframe to store PL4's header
-        dfHEAD = pd.DataFrame(columns=["TYPE", "FROM", "TO"])
-
+        # PL4 header: type, first node and second node of each variable.
+        # The node names are bytes: decode them, so that the CSV has R01A
+        # and not b'R01A  '.
+        types, from_nodes, to_nodes = ["time"], [""], [""]
         for i in range(0, nv):
             pos = 5 * 16 + i * 16
             h = struct.unpack("3x1c6s6s", pl4[pos : pos + 16])
-            # dfHEAD = dfHEAD.append(
-            #     {"TYPE": int(h[0]), "FROM": h[1], "TO": h[2]}, ignore_index=True
-            # )
-            df_new_row = pd.DataFrame(
-                {"TYPE": [int(h[0])], "FROM": [h[1]], "TO": [h[2]]}
-            )
-            dfHEAD = pd.concat([dfHEAD, df_new_row])
-
-            dfHEAD["TYPE"] = dfHEAD["TYPE"].apply(lambda x: "V-node" if x == 4 else x)
-            dfHEAD["TYPE"] = dfHEAD["TYPE"].apply(lambda x: "E-bran" if x == 7 else x)
-            dfHEAD["TYPE"] = dfHEAD["TYPE"].apply(lambda x: "V-bran" if x == 8 else x)
-            dfHEAD["TYPE"] = dfHEAD["TYPE"].apply(lambda x: "I-bran" if x == 9 else x)
-        # print(dfHEAD)
-        # print(dfHEAD.type)
+            var_type = int(h[0])
+            types.append(PL4_TYPES.get(var_type, str(var_type)))
+            from_nodes.append(h[1].decode(ATP_ENCODING).strip())
+            to_nodes.append(h[2].decode(ATP_ENCODING).strip())
         data = np.memmap(
             f,
             dtype=np.float32,
@@ -238,15 +234,7 @@ def readPL4(pl4file: str):
         archivopl4 = pl4file
 
         # ------------ CONVERT DATA TO CSV--------------#
-        header_1 = dfHEAD.iloc[:, 0].to_list()
-        header_2 = dfHEAD.iloc[:, 1].to_list()
-        header_3 = dfHEAD.iloc[:, 2].to_list()
-
-        header_1.insert(0, "time".ljust(6))
-        header_2.insert(0, "".ljust(6))
-        header_3.insert(0, "".ljust(6))
-
-        header = pd.MultiIndex.from_arrays([header_1, header_2, header_3])
+        header = pd.MultiIndex.from_arrays([types, from_nodes, to_nodes])
         data = pd.DataFrame(data, columns=header)
 
         csv_path = Path.cwd() / CSV_DIR
