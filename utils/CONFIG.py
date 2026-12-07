@@ -14,8 +14,15 @@ EVENT_LIST_PATH = EVENTS_DIR / EVENT_FILES_LIST
 # writes every byte without change, on Windows and on Linux.
 ATP_ENCODING = "latin-1"
 
-# Output files of the solver in SCENARIOS_DIR that SEM deletes after each case.
-EXT = ("*.dbg", "*.lis")
+# Output files of the solver that SEM deletes after a case without errors.
+# SEM keeps them for a case with an error, so you can read the error.
+EXT = (".dbg", ".lis")
+
+# Cases that run at the same time. None: cpu_count() - 3, at least 1.
+WORKERS = None
+
+# Maximum time for one case, in seconds. None: no limit.
+ATP_TIMEOUT = 3600
 CWD = os.getcwd()
 
 # Filename CONSTANT
