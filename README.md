@@ -13,7 +13,7 @@ Branch for the extraction of backend logic of program
 
 SEM runs on Windows and on Linux. On Linux, the Windows ATP solver runs with Wine.
 The study parameters are in `utils/inputs.py`.
-Use Python 3.11 or 3.12 (the versions in `batch_files/requirements.txt` have no packages for Python 3.13).
+Use Python 3.11 or newer. The tests run on Python 3.11 and 3.15.
 Run `main.py` from the repository folder: SEM reads the models in `Sistemas de prueba`
 and writes `1. Events list`, `2. Scenarios` and `3. Archivos CSV` in the same folder.
 
@@ -28,7 +28,7 @@ A `solver.bat` file is not necessary.
 ### Windows
 
 ```bat
-py -3.12 -m venv env
+py -3 -m venv env
 env\Scripts\activate.bat
 python -m pip install -r batch_files\requirements.txt
 rem Only if tpbig.exe is not in C:\ATP\atpdraw\ATP\ (then open a new terminal):
@@ -36,7 +36,7 @@ setx ATP_SOLVER "D:\path\to\tpbig.exe"
 python main.py
 ```
 
-### Linux (Ubuntu 24.04, Python 3.12)
+### Linux (Ubuntu 24.04)
 
 Wine runs the 32-bit `tpbig.exe`. Do not run Wine as `root`.
 
