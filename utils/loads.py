@@ -399,7 +399,10 @@ def load_change(lines_copy: list, target_lines: list, params: dict) -> list:
         if "/SWITCH" in line:
             switch_idx = idx
     # Aleatorizar el tiempo de cambio de cada carga
-    ti = 0
+    # The switches of the original loads are closed in the steady state:
+    # ATP closes a switch in the steady-state solution only when Tclose < 0.
+    # With Tclose = 0, the simulation started without the original loads.
+    ti = "-1."
     tf = params["simulation_time"]
     three_phase_ti = np.random.uniform(0, tf, (len(three_phase_loads_i), 3))
     three_phase_ti = np.around(three_phase_ti, 5)
@@ -441,7 +444,10 @@ def load_change(lines_copy: list, target_lines: list, params: dict) -> list:
             loads[idx] = f"{load[:2]}{load_node_phase}{load_node_phase_2}{load[14:]}"
             switch_node.append(switch[idx])
         switches.append(switch_node)
-    new_idx = load_idx
+    # Single-phase loads get the node numbers after the three-phase loads.
+    # Before, new_idx = load_idx gave the last three-phase load and the
+    # first single-phase load the same node (for example L113).
+    new_idx = len(three_phase_loads_i)
     for load_idx, loads in enumerate(single_phase_loads_i):
         switch = single_phase_switch.copy()
         switch_node = []
@@ -537,7 +543,7 @@ def load_change(lines_copy: list, target_lines: list, params: dict) -> list:
             loads[idx] = f"{load[:2]}{load_node_phase}{load_node_phase_2}{load[14:]}"
             switch_node.append(switch[idx])
         switches.append(switch_node)
-    new_idx = load_idx
+    new_idx = len(three_phase_loads)
 
     for load_idx, loads in enumerate(single_phase_loads):
         switch = single_phase_switch.copy()
