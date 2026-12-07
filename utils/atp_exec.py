@@ -1,18 +1,18 @@
 # CONSTANTS
 from utils.CONFIG import (
-    EVENTS_DIR,
-    EVENT_FILES_LIST,
-    SOLVER,
+    EVENT_LIST_PATH,
     EXT,
-    CWD,
     SCENARIOS_DIR,
     CSV_DIR,
 )
+from utils.solver import find_solver, solver_command, solver_env
 
 # Access os
 import subprocess
-import glob
 import os
+import shutil
+import tempfile
+from pathlib import Path
 
 # Multiprocessing
 import concurrent.futures
@@ -31,49 +31,68 @@ import mmap
 from itertools import repeat
 
 
-def atp_files_execution():
-    """Initiates parallel execution for each file"""
+def atp_files_execution(solver=None):
+    """Initiates parallel execution for each file
+
+    Parameters
+    ----------
+    solver : path, optional
+        Path of tpbig.exe. If it is not given, find_solver() finds it
+        (environment variable ATP_SOLVER).
+    """
+    solver = find_solver() if solver is None else Path(solver)
     cores = os.cpu_count()
-    filenames_gen = (
-        row.strip("\n") for row in open(f"{EVENTS_DIR}\{EVENT_FILES_LIST}", "r")
-    )
+    with open(EVENT_LIST_PATH, "r") as f:
+        filenames = [row.strip("\n") for row in f]
     t1_total = time.perf_counter()
     with concurrent.futures.ProcessPoolExecutor(max_workers=cores - 3) as executor:
-        executor.map(atp_run, filenames_gen)
+        executor.map(atp_run, filenames, repeat(solver))
     t2_total = time.perf_counter()
     print(f"Tiempo de simulación total: {round(t2_total-t1_total, 3)}s\n\n")
 
 
-def atp_run(filename: str):
+def atp_run(filename: str, solver):
     """Executes passed .atp file.
 
     Parameters
     ----------
     filename : str
         Name of .atp extension file.
+    solver : path
+        Path of tpbig.exe.
     """
 
     t1 = time.perf_counter()
 
     pl4_filename = filename.replace(".atp", ".pl4")
     print(f"Iniciando {filename}")
-    atp_file_path = f"{CWD}\{SCENARIOS_DIR}"
-    atp_file_name = f"{atp_file_path}\{filename}"
+    atp_file_path = Path.cwd() / SCENARIOS_DIR
+    atp_file_name = atp_file_path / filename
 
-    apt_process = subprocess.Popen(
-        [SOLVER, atp_file_name],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        stdin=subprocess.PIPE,
-    )
-
-    apt_process.communicate()
+    # The solver writes .lis, .pl4 and .dbg next to the .atp file. It also
+    # writes scratch files with fixed names (dum*.bin, *.tmp) in its working
+    # folder. Each case gets its own temporary working folder, so parallel
+    # cases do not share these files. The folder is deleted after the case,
+    # as solver.bat deleted these files.
+    scratch = tempfile.mkdtemp(prefix="sem-atp-")
+    try:
+        apt_process = subprocess.Popen(
+            solver_command(solver, atp_file_name),
+            cwd=scratch,
+            env=solver_env(solver),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            stdin=subprocess.PIPE,
+        )
+        apt_process.communicate()
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
     readPL4(pl4_filename)
 
     files_to_delete = []
     try:
         for file in EXT:
-            files_to_delete.extend(glob.glob(file))
+            files_to_delete.extend(atp_file_path.glob(file))
 
         for file in files_to_delete:
             os.remove(file)
@@ -96,7 +115,7 @@ def readPL4(pl4file: str):
     """
     miscData = {"deltat": 0.0, "nvar": 0, "pl4size": 0, "steps": 0, "tmax": 0.0}
 
-    with open(f"{SCENARIOS_DIR}\{pl4file}", "rb") as f:
+    with open(SCENARIOS_DIR / pl4file, "rb") as f:
         pl4 = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
 
         # Read DELTAT
@@ -145,9 +164,6 @@ def readPL4(pl4file: str):
             shape=(step, nv + 1),
             offset=5 * 16 + nv * 16,
         )
-        currentDirectory = os.getcwd()
-        file_path = f"{CWD}\{SCENARIOS_DIR}\\"
-
         archivopl4 = pl4file
 
         # ------------ CONVERT DATA TO CSV--------------#
@@ -162,19 +178,8 @@ def readPL4(pl4file: str):
         header = pd.MultiIndex.from_arrays([header_1, header_2, header_3])
         data = pd.DataFrame(data, columns=header)
 
-        csv_path = currentDirectory + "\\ARCHIVOS CSV"
-        csv_path = f"{CWD}\{CSV_DIR}"
-        path_array = csv_path.split("\\")
-        s = ""
+        csv_path = Path.cwd() / CSV_DIR
+        csv_path.mkdir(parents=True, exist_ok=True)
 
-        for x in path_array:
-            s = s + x
-            try:
-                os.stat(s)
-            except Exception as e:
-                os.mkdir(s)
-
-            s = s + "\\"
-
-        csv_name = f"{csv_path}\{archivopl4[:-4]}.csv"
+        csv_name = csv_path / f"{archivopl4[:-4]}.csv"
         data.to_csv(csv_name, sep=";", index=False)

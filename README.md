@@ -9,10 +9,55 @@ Branch for the extraction of backend logic of program
 
 
 
+## Run
+
+SEM runs on Windows and on Linux. On Linux, the Windows ATP solver runs with Wine.
+The study parameters are in `utils/inputs.py`.
+Use Python 3.11 or 3.12 (the versions in `batch_files/requirements.txt` have no packages for Python 3.13).
+Run `main.py` from the repository folder: SEM reads the models in `Sistemas de prueba`
+and writes `1. Events list`, `2. Scenarios` and `3. Archivos CSV` in the same folder.
+
+SEM finds the ATP solver (`tpbig.exe`) in this order:
+
+1. The environment variable `ATP_SOLVER`, if it is set.
+2. On Windows only: `C:\ATP\atpdraw\ATP\tpbig.exe` (the path of the ATP installer).
+
+SEM sets `GNUDIR` to the solver folder, so ATP finds its `STARTUP` file there.
+A `solver.bat` file is not necessary.
+
+### Windows
+
+```bat
+py -3.12 -m venv env
+env\Scripts\activate.bat
+python -m pip install -r batch_files\requirements.txt
+rem Only if tpbig.exe is not in C:\ATP\atpdraw\ATP\ (then open a new terminal):
+setx ATP_SOLVER "D:\path\to\tpbig.exe"
+python main.py
+```
+
+### Linux (Ubuntu 24.04, Python 3.12)
+
+Wine runs the 32-bit `tpbig.exe`. Do not run Wine as `root`.
+
+```bash
+sudo dpkg --add-architecture i386
+sudo apt update
+sudo apt install wine wine32:i386
+python3 -m venv env
+source env/bin/activate
+python -m pip install -r batch_files/requirements.txt
+export ATP_SOLVER="$HOME/atp/tpbig.exe"   # folder with tpbig.exe and STARTUP
+python main.py
+```
+
+Optional: `ATP_WINE` names another Wine command (for example `wine64`).
+SEM uses the default Wine prefix (`WINEPREFIX`).
+
 ## Tests
 
 The tests generate the scenario files in memory and compare them with
-reference hashes in `tests/golden_hashes.json`. They do not need ATP.
+reference hashes in `tests/golden_hashes.json`. Only `tests/test_atp.py` needs ATP.
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -22,5 +67,7 @@ python -m pytest
 - `tests/test_regression.py` fails when a change modifies the generated `.atp` files.
   If the change is on purpose, run `python tests/update_golden.py` and explain it in the pull request.
 - `tests/test_known_bugs.py` lists known bugs as `xfail` tests. The pull request that fixes a bug removes its `xfail` mark.
+- `tests/test_end_to_end.py` runs `main.py` with a fake solver.
+- `tests/test_atp.py` runs the real ATP solver on `tests/data/rlc.atp`. It runs only when SEM finds the solver.
 
 GitHub Actions runs the tests on Windows and Linux for every pull request (`.github/workflows/tests.yml`).
