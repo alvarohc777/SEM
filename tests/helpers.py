@@ -44,8 +44,12 @@ def seed_all(seed: int = SEED) -> None:
 
 
 def read_model(name: str = DEFAULT_MODEL) -> list:
-    """Read an .atp model as text without changing any byte."""
-    with open(MODELS_DIR / name, encoding="latin-1", newline="") as f:
+    """Read an .atp model as text, as main.py reads it.
+
+    Universal newlines give lines that end in LF, also when git checks out
+    the file with CRLF line ends (core.autocrlf on Windows).
+    """
+    with open(MODELS_DIR / name, encoding="latin-1") as f:
         return f.readlines()
 
 
