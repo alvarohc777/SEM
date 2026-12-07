@@ -56,6 +56,11 @@ SEM uses the default Wine prefix (`WINEPREFIX`).
 
 ### Errors and limits
 
+SEM checks the inputs and the model before it deletes the results of the last run.
+It stops with a list of the problems, for example a fault that starts after the end
+of the simulation (`ti >= simulation_time`), a bus that is not in the model, a value
+that does not fit in its ATP field, or a missing marker comment (`C mainSource`, `C RFA`, ...).
+
 ATP gives exit code 0 also when it stops on an error. So SEM reads each `.lis` file:
 a case with `KILL = <code>` or without a `.pl4` file has an error.
 SEM keeps the `.lis` file of each case with an error in `2. Scenarios`, prints a summary,

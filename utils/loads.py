@@ -204,7 +204,7 @@ def update_loads(Z_array: np.ndarray, lines_copy: list) -> list:
         idx = Z[0]
         z = Z[1]
 
-        idx = int(idx)
+        idx = int(idx.real)  # the array is complex; the index is its real part
         R = f"{z.real:.6f}"[:12].center(12)
         X = f"{z.imag:.6f}"[:12].center(12)
         line = lines_copy[idx]

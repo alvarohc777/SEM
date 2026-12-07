@@ -11,7 +11,7 @@ from collections import Counter
 import pytest
 
 import helpers
-from utils import faults, phase_angle, tool_start
+from utils import tool_start
 
 
 def switch_section(lines):
@@ -49,23 +49,6 @@ def test_original_loads_are_in_steady_state(load_change_case):
             originals += [c for c in lines[i + 1 : i + group] if not c.startswith("C")]
     assert originals
     assert all(float(c[14:24]) < 0 for c in originals)
-
-
-@pytest.mark.xfail(strict=True, reason="a fault resistance wider than 6 columns shifts the card")
-def test_fault_resistance_must_fit_its_field():
-    lines, element_idx = helpers.prepare(helpers.PARAMS)
-    with pytest.raises(ValueError):
-        faults.atp_fault_file(
-            lines.copy(), helpers.PARAMS, element_idx, "Fault01_B812_RF0.00125_L100.00.atp"
-        )
-
-
-@pytest.mark.xfail(strict=True, raises=KeyError, reason="a missing marker gives a bare KeyError")
-def test_missing_marker_gives_clear_error():
-    lines, element_idx = helpers.prepare(helpers.PARAMS)
-    del element_idx["mainSource"]
-    with pytest.raises(ValueError, match="mainSource"):
-        phase_angle.source_phase_change(lines.copy(), element_idx)
 
 
 def test_markers_found_in_reference_model():

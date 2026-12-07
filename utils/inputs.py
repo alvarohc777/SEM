@@ -37,7 +37,8 @@ def inputs() -> dict:
     Rf = 0.00001
     R_step = 0.00001
 
-    ti = 0.05
+    # The fault must start before the simulation ends (simulation_time).
+    ti = 0.0167  # one cycle at 60 Hz
     tf = 4
     microgrid_state = True
 
