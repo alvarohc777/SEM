@@ -150,7 +150,12 @@ def main():
         solver = find_solver()
     except SolverNotFound as error:
         sys.exit(f"{error}\nThe .atp files are in '{SCENARIOS_DIR}', but ATP did not run.")
-    atp_exec.atp_files_execution(solver)
+    failures = atp_exec.atp_files_execution(solver)
+    if failures:
+        sys.exit(
+            f"{len(failures)} cases had errors. "
+            f"Their .lis files are in '{SCENARIOS_DIR}'."
+        )
 
 
 if __name__ == "__main__":

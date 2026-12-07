@@ -54,6 +54,18 @@ python main.py
 Optional: `ATP_WINE` names another Wine command (for example `wine64`).
 SEM uses the default Wine prefix (`WINEPREFIX`).
 
+### Errors and limits
+
+ATP gives exit code 0 also when it stops on an error. So SEM reads each `.lis` file:
+a case with `KILL = <code>` or without a `.pl4` file has an error.
+SEM keeps the `.lis` file of each case with an error in `2. Scenarios`, prints a summary,
+and `main.py` ends with exit code 1.
+
+`utils/CONFIG.py` sets the limits:
+
+- `WORKERS`: cases that run at the same time. Default: number of cores - 3, at least 1.
+- `ATP_TIMEOUT`: maximum time for one case, in seconds. Default: 3600.
+
 ## Tests
 
 The tests generate the scenario files in memory and compare them with
