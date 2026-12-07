@@ -26,7 +26,6 @@ def load_change_case():
     return next(iter(cases.values()))
 
 
-@pytest.mark.xfail(strict=True, reason="load_change gives two loads the same node")
 def test_load_change_nodes_are_unique(load_change_case):
     nodes = [
         line[8:14].strip()
@@ -37,7 +36,6 @@ def test_load_change_nodes_are_unique(load_change_case):
     assert not repeated
 
 
-@pytest.mark.xfail(strict=True, reason="original loads are open in the steady state")
 def test_original_loads_are_in_steady_state(load_change_case):
     # The switch of an original load closes at Tclose. ATP includes a switch
     # in the steady-state solution only when Tclose is negative.
