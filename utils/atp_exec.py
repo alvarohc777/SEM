@@ -72,11 +72,15 @@ def atp_files_execution(solver=None, workers=WORKERS, timeout=ATP_TIMEOUT) -> di
     workers = default_workers() if workers is None else workers
     with open(EVENT_LIST_PATH, "r") as f:
         filenames = [row.strip() for row in f if row.strip()]
+    # The environment of the solver comes from this process. With the
+    # "forkserver" start method (default on Linux from Python 3.14), the
+    # workers do not see later changes to os.environ.
+    env = solver_env(solver)
     failures = {}
     t1_total = time.perf_counter()
     with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as executor:
         futures = {
-            executor.submit(atp_run, filename, solver, timeout): filename
+            executor.submit(atp_run, filename, solver, timeout, env): filename
             for filename in filenames
         }
         for future in concurrent.futures.as_completed(futures):
@@ -115,7 +119,7 @@ def check_case(atp_file: Path):
         raise CaseFailed(f"ATP wrote no results ({pl4.name}). See {lis}")
 
 
-def atp_run(filename: str, solver, timeout=ATP_TIMEOUT):
+def atp_run(filename: str, solver, timeout=ATP_TIMEOUT, env=None):
     """Executes passed .atp file.
 
     Parameters
@@ -126,6 +130,8 @@ def atp_run(filename: str, solver, timeout=ATP_TIMEOUT):
         Path of tpbig.exe.
     timeout : float, optional
         Maximum time for the case, in seconds. None: no limit.
+    env : dict, optional
+        Environment of the solver. None: solver_env(solver).
 
     Raises
     ------
@@ -157,7 +163,7 @@ def atp_run(filename: str, solver, timeout=ATP_TIMEOUT):
             subprocess.run(
                 solver_command(solver, atp_file_name),
                 cwd=scratch,
-                env=solver_env(solver),
+                env=solver_env(solver) if env is None else env,
                 stdin=subprocess.DEVNULL,
                 stdout=console,
                 stderr=subprocess.STDOUT,

@@ -91,7 +91,7 @@ def test_main_runs_all_cases(project, tmp_path, monkeypatch):
     # .lis and .dbg files are deleted, scratch files stay in the temp folder.
     assert not list((project / "2. Scenarios").glob("*.lis"))
     assert not list(project.rglob("dum*.bin"))
-    assert not list((tmp_path / "temp").iterdir())
+    assert not list((tmp_path / "temp").glob("sem-atp-*"))
 
 
 def test_failed_cases_are_reported(project, tmp_path, monkeypatch):
