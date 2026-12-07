@@ -4,6 +4,8 @@ import numpy as np
 # CONSTANTS
 from utils.CONFIG import EVENT_LIST_PATH, SCENARIOS_DIR, ATP_ENCODING
 from utils.solver import find_solver, SolverNotFound
+from utils.errors import InputError
+from utils import validation
 
 import sys
 
@@ -21,7 +23,8 @@ import utils.faults as faults
 # Simulating App Inputs
 def main():
     params = inputs.inputs()
-    tool_start.create_directories()
+    # Check the inputs and the model before SEM deletes the earlier results.
+    validation.validate_params(params)
     BASE_FILE_PATH = CONFIG.BASE_FILE_PATH
 
     # Copy lines from base file
@@ -29,6 +32,15 @@ def main():
         lines = f.readlines()
 
     element_idx = tool_start.element_indices(lines)
+    validation.check_markers(element_idx, params["event"])
+    if params["event"] == "fault":
+        validation.check_buses(
+            lines,
+            element_idx,
+            params["buses"],
+            faults.checked_fault_types(params["faults_checkbox"]),
+        )
+    tool_start.create_directories()
 
     lines = simulation_settings.update_simulation_time(
         lines, params["simulation_time"], element_idx["simulation_time"]
@@ -103,13 +115,11 @@ def main():
         faults_checkbox = params["faults_checkbox"]
 
         # Create Bus-Impedance Combinations List
-        impedances = np.around(np.arange(Ri, Rf + R_step, R_step), 5)
+        impedances = faults.fault_resistances(Ri, Rf, R_step)
 
         bus_impedance = [(bus, z) for bus in buses for z in impedances]
         # Create Desired faults list
-        checked_faults = [
-            idx + 1 for idx, state in enumerate(faults_checkbox.values()) if state
-        ]
+        checked_faults = faults.checked_fault_types(faults_checkbox)
 
         # Check if at least 1 event is selected
         if not (len(checked_faults) > 0):
@@ -159,4 +169,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except InputError as error:
+        sys.exit(f"Error en los datos de entrada:\n{error}")

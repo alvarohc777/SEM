@@ -1,6 +1,35 @@
 import shutil
 import os
 from utils.CONFIG import EVENTS_DIR, SCENARIOS_DIR, CSV_DIR
+from utils.errors import MarkerNotFound
+
+# Comment line in the model above each element that SEM changes.
+MARKERS = {
+    "simulation_time": "C  dT  >< Tmax >< Xopt >< Copt ><Epsiln>",
+    "lineA": "C RFA",
+    "lineB": "C RFB",
+    "lineC": "C RFC",
+    "lineSA": "C FaultSwA",
+    "lineSB": "C FaultSwB",
+    "lineSC": "C FaultSwC",
+    "linesg": "C FaultSwGround",
+    "lineswmr": "C SMR1 (or C SMR2)",
+    "mainSource": "C mainSource",
+    "microGridSource": "C microGridSource",
+    "load_switch_tri": "C switch load tri",
+    "load_switch_mono": "C switch load mono",
+}
+
+
+class Markers(dict):
+    """Line indices of the elements. A missing marker raises MarkerNotFound."""
+
+    def __missing__(self, key):
+        comment = MARKERS.get(key, key)
+        raise MarkerNotFound(
+            f"The model has no marker for '{key}'. "
+            f"Add the comment line '{comment}' above the element in the .atp file."
+        )
 
 
 def create_directories():
@@ -36,7 +65,7 @@ def element_indices(lines: list) -> dict:
         indices found in file.
 
     """
-    element_idx = {}
+    element_idx = Markers()
     for line_idx, line in enumerate(lines):
         if "C  dT  >< Tmax >< Xopt >< Copt ><Epsiln>" in line:
             element_idx["simulation_time"] = line_idx + 1
