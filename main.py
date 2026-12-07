@@ -2,7 +2,10 @@
 import numpy as np
 
 # CONSTANTS
-from utils.CONFIG import EVENTS_DIR, EVENT_FILES_LIST, SCENARIOS_DIR
+from utils.CONFIG import EVENT_LIST_PATH, SCENARIOS_DIR, ATP_ENCODING
+from utils.solver import find_solver, SolverNotFound
+
+import sys
 
 import utils.CONFIG as CONFIG
 from utils import loads, tool_start, simulation_settings
@@ -22,7 +25,7 @@ def main():
     BASE_FILE_PATH = CONFIG.BASE_FILE_PATH
 
     # Copy lines from base file
-    with open(BASE_FILE_PATH, "r+") as f:
+    with open(BASE_FILE_PATH, "r", encoding=ATP_ENCODING) as f:
         lines = f.readlines()
 
     element_idx = tool_start.element_indices(lines)
@@ -47,7 +50,7 @@ def main():
         loads.load_list_creator(initial_load_values)
 
         Ya, Yb, Yc = loads.base_file_loads(lines)
-        with open(f"{EVENTS_DIR}\{EVENT_FILES_LIST}", "r") as f:
+        with open(EVENT_LIST_PATH, "r") as f:
             for atp_file_name in f:
                 atp_file_name = atp_file_name.strip("\n")
                 print(atp_file_name)
@@ -56,7 +59,7 @@ def main():
                 lines_copy, *_ = loads.initial_load_state(
                     Ya, Yb, Yc, lines_copy, atp_file_name
                 )
-                with open(f"{SCENARIOS_DIR}\{atp_file_name}", "w+") as file:
+                with open(SCENARIOS_DIR / atp_file_name, "w+", encoding=ATP_ENCODING) as file:
                     file.writelines(lines_copy)
     if params["event"] == "load_change":
         # Load simulation Parameters
@@ -75,7 +78,7 @@ def main():
         load_values = np.stack((initial_load_values, target_load_values), axis=1)
         loads.load_change_list_creator(load_values)
         YA, YB, YC = loads.base_file_loads(lines)
-        with open(f"{EVENTS_DIR}\{EVENT_FILES_LIST}", "r") as f:
+        with open(EVENT_LIST_PATH, "r") as f:
             for atp_file_name in f:
                 print(f"atp_file_name: {atp_file_name}")
                 atp_file_name = atp_file_name.strip("\n")
@@ -88,7 +91,7 @@ def main():
                     Ya, Yb, Yc, lines_copy, atp_file_name
                 )
                 lines_copy = loads.load_change(lines_copy, target_lines, params)
-                with open(f"{SCENARIOS_DIR}\{atp_file_name}", "w+") as file:
+                with open(SCENARIOS_DIR / atp_file_name, "w+", encoding=ATP_ENCODING) as file:
                     file.writelines(lines_copy)
         # atp_exec.atp_files_execution()
     if params["event"] == "fault":
@@ -126,7 +129,7 @@ def main():
         )
         loads.load_list_creator(initial_load_values)
         YA, YB, YC = loads.base_file_loads(lines)
-        with open(f"{EVENTS_DIR}\{EVENT_FILES_LIST}", "r") as f:
+        with open(EVENT_LIST_PATH, "r") as f:
             for atp_file_name in f:
                 atp_file_name = atp_file_name.strip("\n")
                 print(atp_file_name)
@@ -140,10 +143,14 @@ def main():
                 lines_copy = faults.atp_fault_file(
                     lines_copy, params, element_idx, atp_file_name
                 )
-                with open(f"{SCENARIOS_DIR}\{atp_file_name}", "w") as file:
+                with open(SCENARIOS_DIR / atp_file_name, "w", encoding=ATP_ENCODING) as file:
                     file.writelines(lines_copy)
 
-    atp_exec.atp_files_execution()
+    try:
+        solver = find_solver()
+    except SolverNotFound as error:
+        sys.exit(f"{error}\nThe .atp files are in '{SCENARIOS_DIR}', but ATP did not run.")
+    atp_exec.atp_files_execution(solver)
 
 
 if __name__ == "__main__":

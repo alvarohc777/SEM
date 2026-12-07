@@ -1,5 +1,5 @@
 # CONSTANTS
-from utils.CONFIG import EVENTS_DIR, EVENT_FILES_LIST
+from utils.CONFIG import EVENT_LIST_PATH
 
 # Regular expressions
 import re
@@ -16,11 +16,10 @@ def fault_list_creator(checked_faults: list, bus_impedance: list):
         List of combination of buses at fault and impedance values
     """
 
-    f = open(f"{EVENTS_DIR}\{EVENT_FILES_LIST}", mode="w+")
-    for fault_idx in checked_faults:
-        for bus, z in bus_impedance:
-            f.write(f"Fault{fault_idx:02}_B{bus}_RF{z}.atp\n")
-            f.close
+    with open(EVENT_LIST_PATH, mode="w+") as f:
+        for fault_idx in checked_faults:
+            for bus, z in bus_impedance:
+                f.write(f"Fault{fault_idx:02}_B{bus}_RF{z}.atp\n")
 
 
 def atp_fault_file(lines_copy, params, element_idx, atp_file_name):
@@ -46,8 +45,8 @@ def atp_fault_file(lines_copy, params, element_idx, atp_file_name):
     """
     # Get parameters from file
     nombre = atp_file_name.rstrip("\n")
-    pattern_bus_name = "B(\d{3})"
-    pattern_Rfalla = "RF(.*?)(_|\.atp)"
+    pattern_bus_name = r"B(\d{3})"
+    pattern_Rfalla = r"RF(.*?)(_|\.atp)"
     pattern_TipoFalla = "Fault(.*?)_"
     Rfalla = re.search(pattern_Rfalla, nombre).group(1)
     Tipo_Falla = re.search(pattern_TipoFalla, nombre).group(1)
