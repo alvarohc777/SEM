@@ -1,0 +1,26 @@
+BEGIN NEW DATA CASE
+C Tiny RL circuit used by the SEM tests. Written by hand, not by ATPDraw.
+POWER FREQUENCY                      60.
+C  dT  >< Tmax >< Xopt >< Copt ><Epsiln>
+  1.0E-4    .002     60.     60.
+     500       1       1       1       1       0       0       1       0
+/BRANCH
+C < n1 >< n2 ><ref1><ref2>< R  >< L  >< C  >
+  SRC   LOAD                 1.0   10.                                         1
+  LOAD                      100.                                               1
+/SWITCH
+C < n 1>< n 2>< Tclose ><Top/Tde ><   Ie   ><Vf/CLOP ><  type  >
+  LOAD  FAULT       .001      1.E3                                             0
+  FAULT                                               MEASURING                1
+/SOURCE
+C < n 1><>< Ampl.  >< Freq.  ><Phase/T0><   A1   ><   T1   >< TSTART >< TSTOP  >
+14SRC        100.       60.                                     -1.      100.
+/OUTPUT
+  SRC   LOAD
+BLANK BRANCH
+BLANK SWITCH
+BLANK SOURCE
+BLANK OUTPUT
+BLANK PLOT
+BEGIN NEW DATA CASE
+BLANK

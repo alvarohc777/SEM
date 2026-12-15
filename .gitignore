@@ -5,3 +5,4 @@ __pycache__/
 1. Events list/
 2. Scenarios/
 3. Archivos CSV/
+.pytest_cache/

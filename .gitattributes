@@ -1,0 +1,2 @@
+# Binary output of the ATP solver. Git must not change its bytes.
+*.pl4 binary
