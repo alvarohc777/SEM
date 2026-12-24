@@ -6,6 +6,35 @@ They developed it as their final project in Electrical Engineering at Universida
 
 Branch for the extraction of backend logic of program
 
+## How SEM works
+
+```mermaid
+---
+title: SEM turns one ATP model into one CSV file per case
+---
+flowchart TD
+    model["<b>Base .atp model</b><br/>Sistemas de prueba"]:::data
+    params["<b>Study parameters</b><br/>utils/inputs.py"]:::data
+    check["<b>Check the inputs</b><br/>values, buses and markers"]:::step
+    make["<b>Make the scenarios</b><br/>faults or load events"]:::step
+    run["<b>Run ATP</b><br/>several cases in parallel"]:::step
+    csv["<b>One CSV file per case</b><br/>3. Archivos CSV"]:::data
+    error["<b>Error summary</b><br/>SEM keeps the .lis file"]:::error
+
+    model -->|network| check
+    params -->|event and values| check
+    check -->|valid inputs| make
+    make -->|one .atp file per case| run
+    run -->|case without errors| csv
+    run -->|case with an error| error
+
+    classDef data fill:#E6E6E6,stroke:#808080,color:#202020
+    classDef step fill:#3A3A3A,stroke:#808080,color:#FFFFFF
+    classDef error fill:#FFFFFF,stroke:#808080,stroke-width:3px,stroke-dasharray:6 4,color:#202020
+```
+
+Light boxes are your data and the results. Dark boxes are the steps of SEM. The box with a dashed border is for cases with an error.
+
 ## Credits
 
 - **Original tool (2021):** Mildre José Fernández and Daniela Carolina Latorre designed and developed SEM, with its graphical interface, as their final project. Their files are in the tag [`v.0.0.0`](https://github.com/alvarohc777/SEM/tree/v.0.0.0).
@@ -20,6 +49,30 @@ Branch for the extraction of backend logic of program
 
 
 ## Run
+
+```mermaid
+---
+title: The event that you choose sets the parameters that you need
+---
+flowchart TD
+    choose["<b>Step 1: choose the model and the event</b><br/>utils/inputs.py"]:::step
+    fault["<b>Faults</b><br/>buses and fault types<br/>resistances and times<br/>load range"]:::data
+    loads["<b>Load levels</b><br/>load range<br/>number of cases"]:::data
+    change["<b>Load changes</b><br/>load range<br/>number of cases<br/>maximum change"]:::data
+    run["<b>Step 2: run SEM</b><br/>python main.py"]:::step
+    csv["<b>Step 3: read the CSV files</b><br/>pandas"]:::step
+
+    choose -->|fault| fault
+    choose -->|loads| loads
+    choose -->|load_change| change
+    fault -->|save| run
+    loads -->|save| run
+    change -->|save| run
+    run -->|one CSV file per case| csv
+
+    classDef data fill:#E6E6E6,stroke:#808080,color:#202020
+    classDef step fill:#3A3A3A,stroke:#808080,color:#FFFFFF
+```
 
 SEM runs on Windows and on Linux. On Linux, the Windows ATP solver runs with Wine.
 The study parameters are in `utils/inputs.py`.
