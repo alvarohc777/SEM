@@ -1,6 +1,9 @@
 # SEM
 ATP fault and event simulation automation tool coded in python 
 
+This version is based on the original SEM tool by **Mildre José Fernández** and **Daniela Carolina Latorre**.
+They developed it as their final project in Electrical Engineering at Universidad del Norte, Barranquilla, Colombia.
+
 Branch for the extraction of backend logic of program
 
 #### Tareas pendientes
@@ -99,3 +102,7 @@ python -m pytest
 - `tests/test_atp.py` runs the real ATP solver on `tests/data/rlc.atp`. It runs only when SEM finds the solver.
 
 GitHub Actions runs the tests on Windows and Linux for every pull request (`.github/workflows/tests.yml`).
+
+## License
+
+GPL-3.0. See `LICENSE`.
