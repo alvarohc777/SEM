@@ -6,6 +6,13 @@ They developed it as their final project in Electrical Engineering at Universida
 
 Branch for the extraction of backend logic of program
 
+## Credits
+
+- **Original tool (2021):** Mildre José Fernández and Daniela Carolina Latorre designed and developed SEM, with its graphical interface, as their final project. Their files are in the tag [`v.0.0.0`](https://github.com/alvarohc777/SEM/tree/v.0.0.0).
+- **This version (since 2023):** Álvaro Herrada Coronell ([alvarohc777](https://github.com/alvarohc777)) changed and extended the original tool as thesis work.
+- **Thesis advisor:** César Orozco Henao, who supervised all the changes in this version.
+- **PL4 reader:** the function `readPL4` in `utils/atp_exec.py` comes from [ldemattos/readPL4](https://github.com/ldemattos/readPL4).
+
 #### Tareas pendientes
 
 - [ ] Add the option to select max simulation time (right now only available options are initial and final fault time).
