@@ -16,7 +16,7 @@ flowchart TD
     model["<b>Base .atp model</b><br/>Sistemas de prueba"]:::data
     params["<b>Study parameters</b><br/>utils/inputs.py"]:::data
     check["<b>Check the inputs</b><br/>values, buses and markers"]:::step
-    make["<b>Make the scenarios</b><br/>one for each event"]:::step
+    make["<b>Make the scenarios</b><br/>faults or load events"]:::step
     run["<b>Run ATP</b><br/>several cases in parallel"]:::step
     csv["<b>One CSV file per case</b><br/>3. Archivos CSV"]:::data
     error["<b>Error summary</b><br/>SEM keeps the .lis file"]:::error
